@@ -410,7 +410,18 @@ class AppGestiónInstitucional(Shell):
                 self._render_empty_message()
             return
 
-        widths = [125, 320, 220, 150, 155]
+        columns = (
+            ('FOLIO', 0.15),
+            ('ASUNTO', 0.27),
+            ('ÁREA / REMITENTE', 0.16),
+            ('ESTADO', 0.22),
+            ('FECHA', 0.20),
+        )
+        column_positions = []
+        position = 0
+        for name, proportion in columns:
+            column_positions.append((position, proportion))
+            position += proportion
 
         def row_frame(background, height):
             frame = ctk.CTkFrame(
@@ -418,66 +429,72 @@ class AppGestiónInstitucional(Shell):
                 height=height)
             frame.pack(fill='x')
             frame.pack_propagate(False)
-            frame.grid_propagate(False)
-            for index, width in enumerate(widths):
-                frame.grid_columnconfigure(
-                    index, minsize=width, weight=1 if index == 1 else 0)
-            frame.grid_rowconfigure(0, weight=1)
             return frame
 
+        def table_cell(parent, index):
+            start, proportion = column_positions[index]
+            cell = ctk.CTkFrame(parent, fg_color='transparent')
+            cell.place(
+                relx=start, rely=0, relwidth=proportion, relheight=1,
+            )
+            return cell
+
         head = row_frame(SOFT, 42)
-        columns = (
-            'FOLIO', 'ASUNTO', 'ÁREA / REMITENTE', 'ESTADO', 'FECHA',
-        )
-        for index, name in enumerate(columns):
-            label(head, name, 11, MUTED, True, anchor='w').grid(
-                row=0, column=index, sticky='w', padx=10)
+        for index, (name, _) in enumerate(columns):
+            label(head, name, 11, MUTED, True, anchor='w').place(
+                relx=column_positions[index][0], rely=0.5,
+                x=10, anchor='w',
+            )
 
         for record in page_records:
             row = row_frame(WHITE, 72)
-            folio = ctk.CTkFrame(row, fg_color='transparent')
-            folio.grid(row=0, column=0, sticky='nsew', padx=10, pady=8)
+            folio = table_cell(row, 0)
             label(folio, record[0] or 'Sin folio', 12, ACCENT, True,
-                  anchor='w').pack(anchor='w')
+                  anchor='w').pack(anchor='w', padx=10, pady=(8, 0))
             label(folio, record[1], 10, MUTED, True,
-                  anchor='w').pack(anchor='w', pady=(3, 0))
+                  anchor='w').pack(anchor='w', padx=10, pady=(3, 0))
             if len(record) > 11 and record[10]:
                 label(
                     folio, f'⚠ Repetido ({record[11]})', 10, '#A34C09',
                     True, fg_color='#FFF4D9', corner_radius=6,
-                ).pack(anchor='w', pady=(3, 0))
+                ).pack(anchor='w', padx=10, pady=(3, 0))
 
-            subject = ctk.CTkFrame(row, fg_color='transparent')
-            subject.grid(row=0, column=1, sticky='nsew', padx=10, pady=8)
+            subject = table_cell(row, 1)
+            _, subject_proportion = column_positions[1]
+            subject_width = max(
+                100, int(self.rows.winfo_width() * subject_proportion) - 24,
+            )
             subject_label = label(
-                subject, self.fit_subject(record[2], widths[1] - 32),
+                subject, self.fit_subject(record[2], subject_width),
                 14, TEXT, anchor='w', cursor='hand2',
             )
-            subject_label.pack(anchor='w')
+            subject_label.pack(anchor='w', padx=10, pady=(8, 0))
             subject_label.bind(
                 '<Button-1>', lambda event, item=record:
                 self._marcar_correo_leido(item),
             )
 
-            area = ctk.CTkFrame(row, fg_color='transparent')
-            area.grid(row=0, column=2, sticky='nsew', padx=10, pady=8)
+            area = table_cell(row, 2)
+            _, area_proportion = column_positions[2]
+            area_width = max(
+                100, int(self.rows.winfo_width() * area_proportion) - 24,
+            )
             label(area, record[4], 12, TEXT, anchor='w',
-                  wraplength=widths[2] - 28, justify='left').pack(anchor='w')
+                  wraplength=area_width, justify='left').pack(
+                      anchor='w', padx=10, pady=(8, 0))
             label(area, record[3], 11, MUTED, anchor='w',
-                  wraplength=widths[2] - 28, justify='left').pack(
-                      anchor='w', pady=(4, 0))
+                  wraplength=area_width, justify='left').pack(
+                      anchor='w', padx=10, pady=(4, 0))
 
-            status = ctk.CTkFrame(row, fg_color='transparent')
-            status.grid(row=0, column=3, sticky='nsew', padx=10)
+            status = table_cell(row, 3)
             status_bg, status_fg = STATUS[record[8]]
             label(status, record[8], 11, status_fg, True, height=26,
                   fg_color=status_bg, corner_radius=13).place(
-                      relx=0, rely=.5, anchor='w')
+                      relx=0, rely=.5, x=10, anchor='w')
 
-            date_cell = ctk.CTkFrame(row, fg_color='transparent')
-            date_cell.grid(row=0, column=4, sticky='nsew', padx=10)
+            date_cell = table_cell(row, 4)
             label(date_cell, record[9], 12, MUTED,
-                  anchor='w').place(relx=0, rely=.5, anchor='w')
+                  anchor='w').place(relx=0, rely=.5, x=10, anchor='w')
             ctk.CTkFrame(
                 self.rows, height=1, fg_color=LINE, corner_radius=0,
             ).pack(fill='x', padx=10)
