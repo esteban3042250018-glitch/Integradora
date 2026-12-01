@@ -220,47 +220,40 @@ class Shell(ctk.CTkFrame):
         self.grid_rowconfigure(0, weight=1)
 
         # ---- Barra lateral ----
-        self.sidebar = ctk.CTkFrame(self, width=248, corner_radius=0, fg_color=WINE)
+        self.sidebar = ctk.CTkFrame(self, width=224, corner_radius=0, fg_color=WINE)
         self.sidebar.grid(row=0, column=0, sticky='nsew')
         self.sidebar.grid_propagate(False)
         self.sidebar.pack_propagate(False)
-        brand(self.sidebar).pack(anchor='w', padx=26, pady=(24, 18))
+        brand(self.sidebar).pack(anchor='w', padx=14, pady=(24, 18))
         self.nav_buttons = {}
         sections = [
-            ('OPERACIÓN', ['Correspondencia', 'Dashboard', 'No leídos', 'Seguimiento', 'Enviados']),
-            ('CONSULTA Y CONTROL', ['Búsqueda avanzada', 'Archivo', 'Reportes']),
+            ('OPERACIÓN', ['Correspondencia', 'Dashboard', 'Enviados']),
+            ('CONSULTA Y CONTROL', ['Reportes']),
         ]
         if self.puede_administrar:
             sections.append((
                 'ADMINISTRACIÓN',
-                ['Áreas y usuarios', 'Catálogos',
+                ['Áreas y usuarios',
                  'Actualización' if active == 'Actualización' else 'Configuración'],
             ))
         for title, items in sections:
             label(self.sidebar, title, 9, '#CFACB9', True, height=18).pack(
-                anchor='w', padx=18, pady=(0 if title == 'OPERACIÓN' else 16, 3))
+                anchor='w', padx=14, pady=(0 if title == 'OPERACIÓN' else 16, 3))
             for text in items:
                 selected = text.startswith(active)
                 line = ctk.CTkFrame(self.sidebar, fg_color='transparent', height=26)
-                line.pack(fill='x', padx=18)
+                line.pack(fill='x', padx=12)
                 marker = ctk.CTkFrame(line, width=6, height=14, corner_radius=0,
                                       fg_color=GOLD if selected else WINE)
                 marker.pack(side='left', padx=(0, 7))
                 control = ctk.CTkButton(
-                    line, text=text, height=26, width=195,
+                    line, text=text, height=32, width=1,
                     fg_color='transparent', hover_color=ACCENT,
                     text_color=GOLD if selected else WHITE,
                     anchor='w', font=font(13, selected), corner_radius=4,
                     command=lambda name=text: self.navigate(name))
                 control.pack(side='left', fill='x', expand=True)
                 self.nav_buttons[text] = control
-
-        if active != 'Actualización':
-            cut = ctk.CTkFrame(self.sidebar, fg_color='#671630', corner_radius=15)
-            cut.pack(fill='x', padx=18, pady=24)
-            label(cut, '●  Corte de recepción', 11, WHITE, True, height=22).pack(anchor='w', padx=14, pady=(10, 0))
-            label(cut, 'Ventanilla abierta hasta las 17:00 h.', 10, '#D6B2C0', height=18).pack(
-                anchor='w', padx=14, pady=(0, 10))
 
         # ---- Área principal ----
         self.main = ctk.CTkFrame(self, fg_color=BG, corner_radius=0)
@@ -271,20 +264,12 @@ class Shell(ctk.CTkFrame):
         self.top = ctk.CTkFrame(self.main, fg_color=WHITE, height=84, corner_radius=0)
         self.top.grid(row=0, column=0, sticky='ew')
         self.top.grid_columnconfigure(0, weight=1)
-        self.search_entry = entry(
-            self.top, '⌕   Buscar por folio, asunto, remitente o área...',
-            width=550, height=46, fg_color=SOFT, border_width=0)
-        self.search_entry.grid(row=0, column=0, sticky='w', padx=32, pady=18)
-        self.search_entry.bind('<Return>', self.buscar_global)
-
         # Perfil: botones de ayuda/notificaciones + avatar con iniciales
         partes = self.usuario.split()
         iniciales = ''.join(p[0].upper() for p in partes[:2]) if partes else 'UI'
 
         profile = ctk.CTkFrame(self.top, fg_color='transparent')
-        profile.grid(row=0, column=1, padx=(8, 32))
-        button(profile, '?', lambda: unavailable(self, 'Ayuda'),
-               width=24, border_width=0, height=32).pack(side='left', padx=2)
+        profile.grid(row=0, column=0, sticky='e', padx=(8, 24))
         notification_area = ctk.CTkFrame(profile, fg_color='transparent', width=58, height=40)
         notification_area.pack(side='left', padx=2)
         notification_area.pack_propagate(False)
@@ -546,29 +531,8 @@ class Shell(ctk.CTkFrame):
             open_screen(self, 'areas_usuarios.py')
         elif name in ('Configuración', 'Actualización'):
             open_screen(self, 'update.py')
-        elif name == 'Búsqueda avanzada':
-            self.buscar_global()
         else:
             unavailable(self, name)
-
-    def buscar_global(self, _event=None):
-        consulta = self.search_entry.get().strip()
-        app = self.winfo_toplevel()
-        open_screen(self, 'home.py')
-
-        def enfocar_busqueda():
-            pagina = getattr(app, 'active_page', None)
-            campo = getattr(pagina, 'search_entry', None)
-            if campo is None:
-                return
-            pagina.category = 'all'
-            if consulta:
-                campo.delete(0, 'end')
-                campo.insert(0, consulta)
-                pagina.filter_rows()
-            campo.focus_set()
-
-        app.after(0, enfocar_busqueda)
 
     def title(self, value):
         self.winfo_toplevel().title(value)

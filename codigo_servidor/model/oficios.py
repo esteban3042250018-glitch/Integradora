@@ -227,6 +227,44 @@ def _cambiar_estado(
                 _validar_acceso_area(cursor, id_oficio, correo)
                 cursor.execute(
                     """
+                    SELECT id_oficio
+                    FROM correspondencia.oficios_envio
+                    WHERE id_oficio = %s
+                    FOR UPDATE
+                    """,
+                    (int(id_oficio),),
+                )
+                if cursor.fetchone() is None:
+                    raise ValueError('No se encontró el oficio solicitado.')
+                cursor.execute(
+                    """
+                    SELECT e.estatus_oficio::text
+                    FROM correspondencia.oficios_estatus oe
+                    JOIN correspondencia.estatus_oficios e
+                      ON e.id_estatus = oe.id_estatus
+                    WHERE oe.id_oficio = %s AND oe.activo = TRUE
+                    ORDER BY oe.fecha_modificacion DESC,
+                             oe.id_oficio_estatus DESC
+                    LIMIT 1
+                    """,
+                    (int(id_oficio),),
+                )
+                estado_actual = cursor.fetchone()
+                transiciones = {
+                    'creado': 'aprobado',
+                    'aprobado': 'enviado',
+                    'enviado': 'acusado',
+                }
+                esperado = transiciones.get(
+                    str(estado_actual[0] if estado_actual else '').casefold()
+                )
+                if esperado != estado_nuevo.casefold():
+                    raise ValueError(
+                        'El oficio debe avanzar en orden: Creado → Aprobado '
+                        '→ Enviado → Acusado.'
+                    )
+                cursor.execute(
+                    """
                     SELECT id_estatus
                     FROM correspondencia.estatus_oficios
                     WHERE LOWER(estatus_oficio::text) = LOWER(%s)

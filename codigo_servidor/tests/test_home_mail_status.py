@@ -23,6 +23,26 @@ class HomeMailStatusTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             AppGestiónInstitucional.page_slice([1], 0, 0)
 
+    def test_mail_filter_supports_unread_received_and_all_states(self):
+        unread = ('folio', 'RECIBIDA', 'Asunto', 'Ana', 'Bandeja', 'Normal',
+                  'A', 'Sin asignar', 'No leído', '2026-11-09')
+        received = unread[:8] + ('Recibido',) + unread[9:]
+
+        self.assertEqual(
+            AppGestiónInstitucional.matching(
+                [unread, received], state='No leído'),
+            [unread],
+        )
+        self.assertEqual(
+            AppGestiónInstitucional.matching(
+                [unread, received], state='Recibido'),
+            [received],
+        )
+        self.assertEqual(
+            AppGestiónInstitucional.matching([unread, received]),
+            [unread, received],
+        )
+
     def test_opening_unread_message_marks_it_read(self):
         record = ('IPN/CVDRD/050/2026', 'RECIBIDA', 'Asunto', 'Ana',
                   'Bandeja de Entrada', 'Normal', 'A', 'Sin asignar',

@@ -21,16 +21,9 @@ STATUS = {
     'Respondida': ('#E6F4EE', '#22865E'), 
     'Turnada': ('#F5E8EE', '#801537')
 }
-PRIORITY = {'Alta': ACCENT, 'Media': '#B78600', 'Normal': MUTED}
-
-
-
-
-
 class AppGestiónInstitucional(Shell):
     def __init__(self, master):
         super().__init__(master, 'Correspondencia')
-        self.category = 'con_folio'
         self.records = []
         self._mail_loading = True
         self._actualizando_correos = False
@@ -55,8 +48,6 @@ class AppGestiónInstitucional(Shell):
         label(heading, 'Correspondencia', 30).pack(anchor='w')
         label(heading, 'Bandeja general de correos recibidos', 15, MUTED).pack(anchor='w')
         
-        button(header, '↻  Retomar borrador', self.retomar_borrador,
-               width=190, height=46).pack(side='right', anchor='n', padx=(0, 12), pady=10)
         self.refresh_mail_button = button(
             header, '↻  Actualizar correos',
             lambda: self.actualizar_correos(True),
@@ -100,22 +91,18 @@ class AppGestiónInstitucional(Shell):
             title, 'Consultando la bandeja de Microsoft...', 14, MUTED)
         self.mail_summary.pack(anchor='w')
         
-        button(table_top, 'Ver toda la correspondencia  →', self.reset_filters,
-               border_width=0, text_color=ACCENT, height=38, width=220,
-               font=font(13, True)).pack(side='right')
-            
         filters = ctk.CTkFrame(self.table_card, fg_color='transparent')
         filters.pack(fill='x', padx=24, pady=(0, 16))
-        
-        self.filter_entry = entry(filters, '⌕  Filtrar esta bandeja...', fg_color=SOFT, border_width=0, height=40)
-        self.filter_entry.pack(side='left', fill='x', expand=True, padx=(0, 8))
-        self.state_filter = select(filters, ['Estado', *STATUS], lambda value: self.filter_rows(), 142)
-        self.state_filter.pack(side='left', padx=(0, 8))
-        self.priority_filter = select(filters, ['Prioridad', 'Alta', 'Media', 'Normal'], lambda value: self.filter_rows(), 142)
-        self.priority_filter.pack(side='left', padx=(0, 8))
-        
-        button(filters, '☷  Más filtros  ⌄', lambda: unavailable(self, 'Más filtros'),
-               width=150, height=40, font=font(12)).pack(side='left')
+        self.filter_entry = entry(
+            filters, '⌕  Filtrar esta bandeja...',
+            fg_color=SOFT, border_width=0, height=40,
+        )
+        self.filter_entry.pack(side='left', fill='x', expand=True, padx=(0, 12))
+        self.state_filter = select(
+            filters, ['Todos', 'No leído', 'Recibido'],
+            lambda value: self.filter_rows(), 160,
+        )
+        self.state_filter.pack(side='right')
         
         self.rows = ctk.CTkScrollableFrame(
             self.table_card, fg_color=WHITE, corner_radius=0,
@@ -144,7 +131,6 @@ class AppGestiónInstitucional(Shell):
             font=font(12))
         self.next_page_button.pack(side='left', padx=3)
                 
-        self.search_entry.bind('<KeyRelease>', self.filter_rows)
         self.filter_entry.bind('<KeyRelease>', self.filter_rows)
         self.main.bind('<Configure>', self._ajustar_tabla)
         self.render_rows(self.records)
@@ -220,10 +206,6 @@ class AppGestiónInstitucional(Shell):
         )
         self.nav_buttons['Correspondencia'].configure(
             text=f'Correspondencia · {len(self.records)}')
-        self.nav_buttons['No leídos'].configure(
-            text=f'No leídos · {no_leidos}')
-        self.nav_buttons['Seguimiento'].configure(
-            text=f'Seguimiento · {en_seguimiento}')
 
     def _marcar_correo_leido(self, record):
         if record[8] != 'No leído' or len(record) <= 14 or not record[14]:
@@ -262,15 +244,11 @@ class AppGestiónInstitucional(Shell):
         self.filter_rows()
 
     def navigate(self, name):
-        if name == 'Enviada':
+        if name == 'Enviados':
             open_screen(self, 'enviados.py')
             return
         if name.startswith('Correspondencia'):
-            self.category = 'all'
-        elif name.startswith('No leídos'):
-            self.category = 'No leído'
-        elif name.startswith('Seguimiento'):
-            self.category = 'seguimiento'
+            self.state_filter.set('Todos')
         else:
             return super().navigate(name)
         self.filter_rows()
@@ -366,26 +344,19 @@ class AppGestiónInstitucional(Shell):
         ventana.destroy()
         open_screen(self, pantalla, folio)
 
-    def reset_filters(self):
-        self.category = 'all'
-        self.search_entry.delete(0, 'end')
-        self.filter_entry.delete(0, 'end')
-        self.state_filter.set('Estado')
-        self.priority_filter.set('Prioridad')
-        self.filter_rows()
-
     @staticmethod
-    def matching(records, query='', state='Estado', priority='Prioridad', category='all'):
+    def matching(records, query='', state='Todos'):
         terms = query.casefold().split()
-        return [r for r in records if all(term in ' '.join(r).casefold() for term in terms)
-            and (state == 'Estado' or r[8] == state) and (priority == 'Prioridad' or r[5] == priority)
-            and (category == 'all' or (category == 'con_folio' and bool(r[0]))
-                 or r[8] == category or (category == 'seguimiento' and r[8] in ('En atención', 'Turnada'))
-                 or (category == 'enviada' and r[1] == 'ENVIADA'))]
+        return [
+            record for record in records
+            if all(term in ' '.join(record).casefold() for term in terms)
+            and (state == 'Todos' or record[8] == state)
+        ]
 
     def filter_rows(self, event=None):
-        query = self.search_entry.get() + ' ' + self.filter_entry.get()
-        records = self.matching(self.records, query, self.state_filter.get(), self.priority_filter.get(), self.category)
+        records = self.matching(
+            self.records, self.filter_entry.get(), self.state_filter.get(),
+        )
         self.current_page = 0
         self.render_rows(records)
 
@@ -439,7 +410,7 @@ class AppGestiónInstitucional(Shell):
                 self._render_empty_message()
             return
 
-        widths = [125, 295, 175, 145, 130, 120]
+        widths = [125, 320, 220, 150, 155]
 
         def row_frame(background, height):
             frame = ctk.CTkFrame(
@@ -456,8 +427,7 @@ class AppGestiónInstitucional(Shell):
 
         head = row_frame(SOFT, 42)
         columns = (
-            'FOLIO', 'ASUNTO / REMITENTE', 'ÁREA / PRIORIDAD',
-            'RESPONSABLE', 'ESTADO', 'FECHA',
+            'FOLIO', 'ASUNTO', 'ÁREA / REMITENTE', 'ESTADO', 'FECHA',
         )
         for index, name in enumerate(columns):
             label(head, name, 11, MUTED, True, anchor='w').grid(
@@ -472,49 +442,42 @@ class AppGestiónInstitucional(Shell):
             label(folio, record[1], 10, MUTED, True,
                   anchor='w').pack(anchor='w', pady=(3, 0))
             if len(record) > 11 and record[10]:
-                button(
-                    folio, f'⚠ Repetido ({record[11]})',
-                    lambda r=record: self.record_detail(r),
-                    width=132, height=25, corner_radius=6,
-                    border_width=0, fg_color='#FFF4D9',
-                    text_color='#A34C09', font=font(10, True),
+                label(
+                    folio, f'⚠ Repetido ({record[11]})', 10, '#A34C09',
+                    True, fg_color='#FFF4D9', corner_radius=6,
                 ).pack(anchor='w', pady=(3, 0))
 
             subject = ctk.CTkFrame(row, fg_color='transparent')
             subject.grid(row=0, column=1, sticky='nsew', padx=10, pady=8)
-            label(subject, self.fit_subject(record[2], widths[1] - 32),
-                  14, TEXT, anchor='w').pack(anchor='w')
-            label(subject, record[3], 12, MUTED,
-                  anchor='w').pack(anchor='w', pady=(4, 0))
+            subject_label = label(
+                subject, self.fit_subject(record[2], widths[1] - 32),
+                14, TEXT, anchor='w', cursor='hand2',
+            )
+            subject_label.pack(anchor='w')
+            subject_label.bind(
+                '<Button-1>', lambda event, item=record:
+                self._marcar_correo_leido(item),
+            )
 
             area = ctk.CTkFrame(row, fg_color='transparent')
             area.grid(row=0, column=2, sticky='nsew', padx=10, pady=8)
             label(area, record[4], 12, TEXT, anchor='w',
                   wraplength=widths[2] - 28, justify='left').pack(anchor='w')
-            label(area, '●  ' + record[5], 11, PRIORITY[record[5]],
-                  anchor='w').pack(anchor='w', pady=(4, 0))
-
-            responsible = ctk.CTkFrame(row, fg_color='transparent')
-            responsible.grid(row=0, column=3, sticky='nsew', padx=10)
-            label(responsible, record[6], 11, TEXT, True, width=32, height=32,
-                  fg_color=SOFT, corner_radius=16).pack(side='left', padx=(0, 8))
-            label(responsible, record[7], 12, TEXT).pack(side='left')
+            label(area, record[3], 11, MUTED, anchor='w',
+                  wraplength=widths[2] - 28, justify='left').pack(
+                      anchor='w', pady=(4, 0))
 
             status = ctk.CTkFrame(row, fg_color='transparent')
-            status.grid(row=0, column=4, sticky='nsew', padx=10)
+            status.grid(row=0, column=3, sticky='nsew', padx=10)
             status_bg, status_fg = STATUS[record[8]]
             label(status, record[8], 11, status_fg, True, height=26,
                   fg_color=status_bg, corner_radius=13).place(
                       relx=0, rely=.5, anchor='w')
 
             date_cell = ctk.CTkFrame(row, fg_color='transparent')
-            date_cell.grid(row=0, column=5, sticky='nsew', padx=10)
+            date_cell.grid(row=0, column=4, sticky='nsew', padx=10)
             label(date_cell, record[9], 12, MUTED,
                   anchor='w').place(relx=0, rely=.5, anchor='w')
-            button(
-                date_cell, '⋮', lambda r=record: self.record_detail(r),
-                width=30, height=32, border_width=0, text_color=ACCENT,
-            ).place(relx=1, rely=.5, anchor='e')
             ctk.CTkFrame(
                 self.rows, height=1, fg_color=LINE, corner_radius=0,
             ).pack(fill='x', padx=10)
@@ -535,23 +498,23 @@ class AppGestiónInstitucional(Shell):
         heading.pack(fill='x', padx=14, pady=(11, 3))
         label(heading, record[0] or 'Sin folio', 12, ACCENT, True).pack(side='left')
         label(heading, record[9], 11, MUTED).pack(side='right')
-        label(
+        subject_label = label(
             row, record[2] or '(Sin asunto)', 14, TEXT, True,
             anchor='w', wraplength=max(350, self.main.winfo_width() - 330),
-            justify='left',
-        ).pack(fill='x', padx=14, pady=(2, 3))
+            justify='left', cursor='hand2',
+        )
+        subject_label.pack(fill='x', padx=14, pady=(2, 3))
+        subject_label.bind(
+            '<Button-1>', lambda event, item=record:
+            self._marcar_correo_leido(item),
+        )
         label(
             row,
-            f'{record[3]}  ·  {record[4]}  ·  {record[5]}  ·  '
-            f'{record[7]}  ·  {record[8]}',
+            f'{record[4]}  ·  {record[3]}  ·  {record[8]}',
             11, MUTED, anchor='w',
             wraplength=max(350, self.main.winfo_width() - 330),
             justify='left',
         ).pack(fill='x', padx=14, pady=(0, 11))
-        button(
-            heading, 'Detalles', lambda item=record: self.record_detail(item),
-            width=78, height=28, border_width=0,
-        ).pack(side='right', padx=(12, 0))
 
     @staticmethod
     def fit_subject(text, max_width):
@@ -562,16 +525,3 @@ class AppGestiónInstitucional(Shell):
         while shortened and measure.measure(shortened + '…') > max_width:
             shortened = shortened[:-1]
         return shortened.rstrip() + '…'
-
-    def record_detail(self, record):
-        self._marcar_correo_leido(record)
-        detalles = [record[2], 'Remitente: ' + record[3],
-                    'Correo: ' + (record[13] if len(record) > 13 else ''),
-                    'Área: ' + record[4], 'Prioridad: ' + record[5],
-                    'Responsable: ' + record[7], 'Estado: ' + record[8],
-                    'Fecha de recepción: ' + (record[12] if len(record) > 12 else record[9])]
-        if len(record) > 11 and record[10]:
-            detalles.extend(['', '⚠ Posible folio repetido: ' + record[11] +
-                             ' correos comparten este folio.',
-                             'Revisa remitentes, asuntos y documentos antes de registrarlos.'])
-        messagebox.showinfo(record[0], '\n'.join(detalles), parent=self)

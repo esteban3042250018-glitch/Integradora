@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from model.oficios import (
     filtrar_oficios, listar_oficios_area, listar_oficios_dashboard,
-    marcar_aprobado, resumir_estados,
+    marcar_aprobado, marcar_enviado, resumir_estados,
 )
 from views.oficios_ui import _copiar_adjunto
 
@@ -107,7 +107,7 @@ class OficiosDashboardTests(unittest.TestCase):
     def test_approval_updates_state_only_after_area_authorization(self, database):
         connection = MagicMock()
         cursor = connection.cursor.return_value
-        cursor.fetchone.side_effect = [(True,), (4,)]
+        cursor.fetchone.side_effect = [(True,), (7,), ('Creado',), (4,)]
         database.return_value.get_connection.return_value = connection
 
         marcar_aprobado(
@@ -117,6 +117,18 @@ class OficiosDashboardTests(unittest.TestCase):
         self.assertTrue(any('INSERT INTO correspondencia.aprobados' in q for q in statements))
         self.assertTrue(any('INSERT INTO correspondencia.oficios_estatus' in q for q in statements))
         connection.commit.assert_called_once()
+
+    @patch('model.oficios.Database_connection')
+    def test_state_transition_rejects_skipping_approval(self, database):
+        connection = MagicMock()
+        cursor = connection.cursor.return_value
+        cursor.fetchone.side_effect = [(True,), (7,), ('Creado',)]
+        database.return_value.get_connection.return_value = connection
+
+        with self.assertRaisesRegex(ValueError, 'avanzar en orden'):
+            marcar_enviado(7, 'persona@example.org')
+
+        connection.rollback.assert_called_once()
 
     @patch('model.oficios.Database_connection')
     def test_approval_rejects_users_outside_the_office_area(self, database):

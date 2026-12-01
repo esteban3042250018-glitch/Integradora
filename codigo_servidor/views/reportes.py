@@ -114,11 +114,12 @@ class ReportesApp(Shell):
         label(header, 'Reportes', 30, TEXT, True).pack(anchor='w')
         self.subtitulo = label(header, '', 13, MUTED)
         self.subtitulo.pack(anchor='w')
+        self.search_entry = entry(
+            outer, 'Buscar por número, autor, estado o área...', height=40,
+        )
+        self.search_entry.pack(fill='x', pady=(0, 14))
         self.lista = ctk.CTkFrame(outer, fg_color='transparent')
         self.lista.pack(fill='x')
-        self.search_entry.configure(
-            placeholder_text='Buscar por número, autor, estado o área...'
-        )
         self.search_entry.bind('<KeyRelease>', self._filtrar_busqueda)
 
     def on_show(self):

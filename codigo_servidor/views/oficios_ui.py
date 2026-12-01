@@ -14,7 +14,7 @@ from views.ui_helpers import (
 )
 from model.oficios import (
     listar_oficios_dashboard, listar_oficios_area, obtener_archivos_oficio,
-    marcar_creado, marcar_enviado, marcar_aprobado, marcar_acusado,
+    marcar_enviado, marcar_aprobado, marcar_acusado,
     obtener_historial_estados,
 )
 
@@ -121,6 +121,12 @@ class ListaOficiosApp(Shell):
                 if self.modo == 'dashboard'
                 else listar_oficios_area(self.usuario_email)
             )
+            if self.modo == 'enviados':
+                self.registros = [
+                    registro for registro in self.registros
+                    if str(registro.get('estado') or '').casefold()
+                    in ('enviado', 'acusado')
+                ]
         except (ConnectionError, PermissionError, RuntimeError, ValueError) as error:
             label(self.lista, f'No se pudieron cargar los oficios: {error}', 13, ACCENT, wraplength=900).pack(anchor='w', padx=18, pady=22)
             return
@@ -163,23 +169,45 @@ class ListaOficiosApp(Shell):
         puede_gestionar = (
             self.modo == 'enviados' or bool(registro.get('puede_gestionar'))
         )
+        estado_actual = str(registro.get('estado') or '').casefold()
         if puede_gestionar:
-            label(detalle, 'ACTUALIZAR ESTADO', 12, TEXT, True).pack(anchor='w', padx=20, pady=(18, 8))
-            acciones = ctk.CTkFrame(detalle, fg_color='transparent')
-            acciones.pack(fill='x', padx=16, pady=(0, 12))
-            acciones.grid_columnconfigure((0, 1), weight=1, uniform='estado')
-            button(acciones, 'Marcar como creado / reservado', lambda: self._cambiar_simple(registro, 'creado'), height=40).grid(row=0, column=0, padx=5, pady=5, sticky='ew')
-            button(acciones, 'Marcar como enviado', lambda: self._cambiar_simple(registro, 'enviado'), height=40).grid(row=0, column=1, padx=5, pady=5, sticky='ew')
-            self._zona_carga(detalle, registro, 'Documento de aprobación', 'Aprobado', self._subir_aprobacion)
-            self._zona_carga(detalle, registro, 'Acuse (documento o captura)', 'Acuse', self._subir_acuse)
-        if puede_gestionar:
-            label(detalle, 'Comentario del acuse (opcional si adjuntas un archivo)', 11, MUTED).pack(anchor='w', padx=20, pady=(8, 3))
-        comentario = ctk.CTkTextbox(detalle, height=65, font=('Segoe UI', 12)) if puede_gestionar else None
-        if comentario is not None:
-            comentario.pack(fill='x', padx=20, pady=(0, 10))
-        detalle._comentario_acuse = comentario
-        if puede_gestionar:
-            button(detalle, 'Registrar acuse / marcar como acusado', lambda: self._confirmar_acuse(registro, detalle), primary=True, width=310, height=38).pack(anchor='e', padx=20, pady=(0, 14))
+            label(detalle, 'ACTUALIZAR ESTADO', 12, TEXT, True).pack(
+                anchor='w', padx=20, pady=(18, 8))
+            if estado_actual == 'creado':
+                self._zona_carga(
+                    detalle, registro, 'Documento de aprobación',
+                    'Aprobado', self._subir_aprobacion,
+                )
+            elif estado_actual == 'aprobado':
+                button(
+                    detalle, 'Marcar como enviado',
+                    lambda: self._cambiar_simple(registro, 'enviado'),
+                    primary=True, width=235, height=40,
+                ).pack(anchor='w', padx=20, pady=(0, 12))
+            elif estado_actual == 'enviado':
+                self._zona_carga(
+                    detalle, registro, 'Acuse (documento o captura)',
+                    'Acuse', self._subir_acuse,
+                )
+            if estado_actual == 'enviado':
+                label(
+                    detalle,
+                    'Comentario del acuse (opcional si adjuntas un archivo)',
+                    11, MUTED,
+                ).pack(anchor='w', padx=20, pady=(8, 3))
+                comentario = ctk.CTkTextbox(
+                    detalle, height=65, font=('Segoe UI', 12))
+                comentario.pack(fill='x', padx=20, pady=(0, 10))
+                detalle._comentario_acuse = comentario
+                button(
+                    detalle, 'Registrar acuse / marcar como acusado',
+                    lambda: self._confirmar_acuse(registro, detalle),
+                    primary=True, width=310, height=38,
+                ).pack(anchor='e', padx=20, pady=(0, 14))
+            else:
+                detalle._comentario_acuse = None
+        else:
+            detalle._comentario_acuse = None
 
         label(detalle, 'ARCHIVOS DISPONIBLES', 12, TEXT, True).pack(anchor='w', padx=20, pady=(12, 8))
         self._mostrar_archivos(detalle, registro)
@@ -266,8 +294,6 @@ class ListaOficiosApp(Shell):
             if accion == 'enviado':
                 if not messagebox.askyesno('Confirmar envío', '¿Confirmas que este oficio ya fue enviado por Outlook?', parent=self): return
                 marcar_enviado(registro['id_oficio'], self.usuario_email)
-            else:
-                marcar_creado(registro['id_oficio'], self.usuario_email)
             messagebox.showinfo('Estado actualizado', 'El estado del oficio se actualizó correctamente.', parent=self)
             self.cargar()
         except (ConnectionError, PermissionError, RuntimeError, ValueError) as error:
