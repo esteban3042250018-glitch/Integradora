@@ -1,0 +1,10 @@
+customtkinter>=5.2,<6
+Pillow
+python-decouple
+pg8000
+msal
+requests
+python-docx
+reportlab
+tkinterdnd2>=0.7.0
+pywin32>=306; platform_system == "Windows"
