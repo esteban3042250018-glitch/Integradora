@@ -37,6 +37,7 @@ PANTALLAS = {
     'enviados.py',
     'dashboard.py',
     'areas_usuarios.py',
+    'reportes.py',
 }
 
 
@@ -539,6 +540,8 @@ class Shell(ctk.CTkFrame):
             open_screen(self, 'enviados.py')
         elif name == 'Dashboard':
             open_screen(self, 'dashboard.py')
+        elif name == 'Reportes':
+            open_screen(self, 'reportes.py')
         elif name == 'Áreas y usuarios':
             open_screen(self, 'areas_usuarios.py')
         elif name in ('Configuración', 'Actualización'):

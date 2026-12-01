@@ -48,6 +48,7 @@ class GestionInstitucionalApp(ctk.CTk):
             'crear_documento.py': self._crear_documento,
             'enviados.py': self._enviados,
             'dashboard.py': self._dashboard,
+            'reportes.py': self._reportes,
             'update.py': self._actualizacion,
             'areas_usuarios.py': self._areas_usuarios,
         }
@@ -103,6 +104,10 @@ class GestionInstitucionalApp(ctk.CTk):
     def _dashboard(self, _args):
         from views.dashboard import DashboardOficiosApp
         return DashboardOficiosApp(self.page_host)
+
+    def _reportes(self, _args):
+        from views.reportes import ReportesApp
+        return ReportesApp(self.page_host)
 
     def _actualizacion(self, _args):
         from views.update import DashboardApp

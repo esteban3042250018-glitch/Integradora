@@ -6,18 +6,10 @@ de una sola ventana. La numeración, los borradores, estados y rutas de PDF se
 guardan en PostgreSQL; la aplicación ya no usa `documentos.json` para operar.
 Los archivos PDF y DOCX permanecen en almacenamiento local/SFTP y PostgreSQL
 guarda la ruta remota de los PDF.
-Los oficios se pueden redactar en Microsoft Word de escritorio o en **Word
-Online**. La opción en línea crea el `.docx` en la carpeta
-`GestionInstitucional` del OneDrive de la cuenta autenticada y lo abre en el
-navegador; al sincronizar, descarga la versión guardada en OneDrive y respalda
-su texto en la aplicación. La cuenta debe tener OneDrive aprovisionado, permiso
-`Files.ReadWrite` consentido y acceso a Word para la Web. La sesión del navegador
-es independiente de la sesión de la aplicación.
-La opción de escritorio conserva el `.docx` en la carpeta local de los PDF e
-incluye el membrete activo de `personalizacion.membrete`; Word Online conserva
-una copia en el OneDrive del empleado. En ambos casos, guarda los cambios en el
-editor elegido y pulsa **Sincronizar cambios** antes de guardar el oficio. Los
-PDF se conservan localmente o en SFTP y no se guardan como binarios en PostgreSQL.
+Los oficios se redactan en Microsoft Word de escritorio. Al sincronizar un
+archivo `.docx`, la aplicación conserva el texto y su formato; guarda los
+cambios en Word y pulsa **Sincronizar cambios** antes de guardar el oficio.
+Los PDF se conservan localmente o en SFTP y no se guardan como binarios en PostgreSQL.
 Los borradores se respaldan automáticamente en PostgreSQL y puedes retomarlos
 con **Retomar borrador**. La campana muestra avisos cuando se genera un PDF;
 al abrirla, los avisos se marcan como leídos para esa cuenta. Las rutas y PDF
@@ -43,9 +35,6 @@ ejecutable para habilitar arrastrar y soltar.
 - Microsoft Word de escritorio instalado si se usará esa opción.
 - Una aplicación de Microsoft Entra configurada como cliente público y con los
   permisos de Microsoft Graph que solicita el inicio de sesión.
-- Para Word Online, una cuenta con OneDrive disponible y Word para la Web
-  habilitado por Microsoft para esa cuenta/organización. La aplicación no
-  incluye ni concede una licencia de Microsoft 365.
 
 ## Configuración
 
@@ -142,11 +131,6 @@ sincroniza el contenido de Word al pulsar **Sincronizar cambios**. Si se cierra
 inesperadamente, vuelve a iniciar sesión con la misma cuenta en esta
 computadora y pulsa **Retomar borrador**. Los cambios de Word que no se guardaron
 con Ctrl+S y no se sincronizaron con la aplicación no pueden garantizarse.
-Para probar Word Online, inicia sesión con una cuenta cuyo OneDrive y Word para
-la Web estén habilitados, pulsa **Word Online**, inicia sesión en el navegador
-si te lo solicita, guarda desde Word Online y luego pulsa **Sincronizar cambios**
-en la aplicación.
-
 ## Formato de documentos de Word
 
 Al sincronizar un archivo `.docx`, la aplicación conserva la estructura

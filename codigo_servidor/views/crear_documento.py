@@ -7,9 +7,6 @@ from controller.word_controller import (
 )
 from controller.rich_content import html_to_plain_text
 from controller.database_conecction import Database_connection
-from controller.word_online_controller import (
-    abrir_word_online, descargar_cambios_word_online,
-)
 from controller.pdf_publication import publicar_pdf_oficio
 from model.areas_usuarios import listar_areas
 
@@ -32,7 +29,6 @@ class CrearDocumentoApp(Shell):
         self.cuerpo_html = ''
         self.word_path = None
         self.word_opened = False
-        self.word_mode = None
         self.word_synced = False
         self.word_signature = None
         self._autosave_job = None
@@ -59,7 +55,7 @@ class CrearDocumentoApp(Shell):
         intro.pack(fill='x', padx=32, pady=(28, 16))
         label(intro, 'Información del documento', 21, TEXT, True).pack(anchor='w')
         label(
-            intro, 'Redacta el oficio en Word de escritorio o Word Online.',
+            intro, 'Redacta el oficio en Microsoft Word de escritorio.',
             12, MUTED,
         ).pack(anchor='w', pady=(4, 0))
 
@@ -103,18 +99,12 @@ class CrearDocumentoApp(Shell):
         info_word.pack(side='left', padx=18, pady=14)
         label(info_word, 'Microsoft Word', 13, TEXT, True).pack(anchor='w')
         self.lbl_estado_word = label(
-            info_word, 'Elige escritorio o Word Online.', 11, MUTED)
+            info_word, 'Abre el documento en Word de escritorio.', 11, MUTED)
         self.lbl_estado_word.pack(anchor='w')
-        botones_word = ctk.CTkFrame(seccion_word, fg_color='transparent')
-        botones_word.pack(side='right', padx=15, pady=14)
         button(
-            botones_word, 'Word de escritorio', self.abrir_en_word,
+            seccion_word, 'Abrir en Word', self.abrir_en_word,
             primary=True, width=170, height=42,
-        ).pack(side='left', padx=(0, 8))
-        button(
-            botones_word, 'Word Online', self.abrir_word_online,
-            width=145, height=42,
-        ).pack(side='left')
+        ).pack(side='right', padx=15, pady=14)
 
         seccion_sync = ctk.CTkFrame(campos, fg_color=SOFT, corner_radius=10)
         seccion_sync.grid(row=5, column=0, columnspan=2, sticky='ew', pady=(0, 24))
@@ -215,14 +205,6 @@ class CrearDocumentoApp(Shell):
         self.guardar_borrador_pendiente()
 
     def abrir_en_word(self):
-        if self.word_opened and self.word_mode != 'desktop' and not self.word_synced:
-            messagebox.showwarning(
-                'Cambios pendientes',
-                'Sincroniza primero los cambios del editor actual antes de '
-                'cambiar a Word de escritorio.',
-                parent=self,
-            )
-            return
         asunto = self.asunto.get().strip()
         if not asunto:
             messagebox.showwarning('Aviso', 'Primero ingresa el asunto del oficio.', parent=self)
@@ -243,70 +225,10 @@ class CrearDocumentoApp(Shell):
             messagebox.showerror('Microsoft Word', str(error), parent=self)
             return
         self.word_opened = True
-        self.word_mode = 'desktop'
         self.word_synced = False
         self.lbl_estado_word.configure(text=f'Abierto en Word: {self.word_path}', text_color=GREEN)
         self.lbl_estado_sync.configure(
             text='Guarda los cambios en Word antes de sincronizar.', text_color=MUTED)
-
-    def abrir_word_online(self):
-        if self.word_opened and self.word_mode != 'online' and not self.word_synced:
-            messagebox.showwarning(
-                'Cambios pendientes',
-                'Sincroniza primero los cambios del editor actual antes de '
-                'cambiar a Word Online.',
-                parent=self,
-            )
-            return
-        asunto = self.asunto.get().strip()
-        if not asunto:
-            messagebox.showwarning(
-                'Aviso', 'Primero ingresa el asunto del oficio.', parent=self)
-            return
-        if not self.usuario_email:
-            messagebox.showerror(
-                'Word Online',
-                'No se encontró el correo de la cuenta autenticada. '
-                'Cierra sesión y vuelve a iniciar sesión.',
-                parent=self,
-            )
-            return
-        if not self.guardar_borrador_pendiente():
-            messagebox.showerror(
-                'Borrador',
-                'No se pudo respaldar el borrador en PostgreSQL. '
-                'Revisa la conexión antes de continuar.',
-                parent=self,
-            )
-            return
-
-        reemplazar_online = (
-            self.word_opened
-            and self.word_mode == 'desktop'
-            and self.word_synced
-        )
-        try:
-            self.word_path = abrir_word_online(
-                self.folio,
-                asunto,
-                self.cuerpo_html,
-                self.usuario_email,
-                reemplazar_online,
-            )
-        except (OSError, RuntimeError, ValueError) as error:
-            messagebox.showerror('Word Online', str(error), parent=self)
-            return
-        self.word_opened = True
-        self.word_mode = 'online'
-        self.word_synced = False
-        self.lbl_estado_word.configure(
-            text='Abierto en el navegador; guarda en Word Online antes de sincronizar.',
-            text_color=GREEN,
-        )
-        self.lbl_estado_sync.configure(
-            text='Después de guardar en el navegador, sincroniza aquí.',
-            text_color=MUTED,
-        )
 
     def sincronizar_desde_word(self):
         if not self.word_opened or self.word_path is None:
@@ -314,9 +236,6 @@ class CrearDocumentoApp(Shell):
                 'Aviso', 'Primero abre el documento en Word desde la aplicación.', parent=self)
             return
         try:
-            if self.word_mode == 'online':
-                descargar_cambios_word_online(
-                    self.folio, self.word_path, self.usuario_email)
             firma_inicial = firma_documento_word(self.word_path)
             cuerpo_html = leer_contenido_word(self.word_path)
             firma = firma_documento_word(self.word_path)
@@ -398,7 +317,6 @@ class CrearDocumentoApp(Shell):
         self.cuerpo_html = ''
         self.word_path = None
         self.word_opened = False
-        self.word_mode = None
         self.word_synced = False
         self.word_signature = None
         self._programar_autoguardado()

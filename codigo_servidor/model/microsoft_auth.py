@@ -13,11 +13,9 @@ CLIENT_ID = AutoConfig(search_path=str(application_dir()))(
     'MICROSOFT_AUTH_API', default='').strip()
 AUTHORITY = "https://login.microsoftonline.com/common"
 
-# Todos los permisos se piden en el login para dar el consentimiento una sola vez:
-# correo (bandeja del home) y OneDrive/Word (crear documento).
+# Todos los permisos se piden en el login para dar el consentimiento una sola vez.
 SCOPES = [
     "https://graph.microsoft.com/Mail.ReadWrite",
-    "https://graph.microsoft.com/Files.ReadWrite",
     "https://graph.microsoft.com/User.Read",
 ]
 if AutoConfig(search_path=str(application_dir()))('CVDR_MAILBOX_EMAIL', default='').strip():
