@@ -1,0 +1,10 @@
+.env
+.env.*
+!.env.example
+*oauth*.json
+*credentials*.json
+__pycache__/
+*.pyc
+tempCodeRunnerFile.py
+.venv/
+venv/
