@@ -1,140 +1,54 @@
-# Gestión Institucional – Sistema de Control de Correspondencia (CVDR Durango)
+# Sistema de Control de Correspondencia del CVDR Unidad Durango
 
-Proyecto integrador de **Programación Orientada a Objetos** – Universidad Tecnológica de Durango.
-Aplicación de escritorio en Python (arquitectura MVC) para reservar folios únicos, redactar oficios en
-Microsoft Word, generar el PDF con el membrete institucional, dar seguimiento al estado del oficio
-(Creado → Aprobado → Enviado → Acusado), generar reportes ZIP y consultar la correspondencia recibida
-(Gmail, solo lectura).
+Aplicación de escritorio para registrar y dar seguimiento a oficios recibidos y enviados del CVDR Unidad Durango, IPN.
 
-## Equipo Halcones Dev.
+Proyecto Integrador I, grupo 4B TI BIS. Equipo 04, HALCONES_DEV.
 
-| Integrante | Rol |
-|---|---|
-| Aguirre Aguilar Esteban | Desarrollador Backend |
-| Cruz Rodríguez Jaime | Desarrollador Backend |
-| Flores Castro Omar Gabriel | Desarrollador Front-End |
-| Guzmán Aguirre Ana Sofía | Desarrollador Front-End |
-| Ramírez Ramos Juan Fernando | Desarrollador Backend |
+## Funciones
 
-**Instructor:** Ing. Pedro Said Vara Chacón · **Grupo:** 4B BIS
+- Inicio de sesión local y módulos restringidos por área
+- Folio único para oficios
+- Oficios recibidos y enviados, borradores y documentos PDF/DOCX
+- Búsqueda y filtros por folio, asunto, fecha y departamento
+- Estados (Creado, Enviado, Aprobado, Acusado) con historial y acuses
+- Asignación de responsable con fecha límite
+- Dashboard y administración de áreas y usuarios
 
-## Prerrequisitos
+## Tecnologías
 
-| Requisito | Detalle |
-|---|---|
-| Sistema operativo | Windows (la edición de oficios usa Word de escritorio mediante `pywin32`) |
-| Microsoft Word | Instalado en el equipo cliente |
-| Python | **3.14** (versión con la que se desarrolló y probó) |
-| PostgreSQL | Servidor accesible desde el equipo (se usa PostgreSQL con autorización del instructor) |
-| Servidor SFTP | Para publicar los DOCX/PDF (ver `SFTP_SETUP.md`) |
-| Cuenta de Google | Opcional, solo para la bandeja de Correspondencia (ver `GMAIL_SETUP.md`) |
+- Python y CustomTkinter
+- PostgreSQL 18
+- Almacenamiento local o SFTP
+- Organización en vistas, modelos y controladores
 
-Librerías de Python (se instalan con `requirements.txt`): `customtkinter`, `Pillow`, `python-decouple`,
-`pg8000` (conector de PostgreSQL), `paramiko` (SFTP), `google-api-python-client`, `google-auth-oauthlib`,
-`python-docx`, `reportlab`, `tkinterdnd2` y `pywin32`.
+## Instalación
 
-## Instalación paso a paso
+1. Instalar Python y PostgreSQL 18.
+2. Clonar el repositorio: `git clone https://github.com/esteban3042250018-glitch/Integradora.git`
+3. Instalar las dependencias: [COMANDO, por ejemplo: pip install -r requirements.txt]
+4. Crear la base de datos: [PASOS O SCRIPT]
+5. Configurar la conexión y el almacenamiento: [ARCHIVO Y VARIABLES, sin publicar contraseñas]
+6. Ejecutar: [COMANDO, por ejemplo: python main.py]
 
-```powershell
-# 1. Clonar el repositorio
-git clone https://github.com/esteban3042250018-glitch/Integradora.git
-cd Integradora
+## Estado del proyecto
 
-# 2. Crear y activar un entorno virtual
-python -m venv venv
-venv\Scripts\activate
+Prototipo. El CVDR firmó el acta de aceptación el 03/12/2026 y el equipo reporta resueltos los pendientes a esa fecha. Falta medir el tiempo ahorrado y aplicar la encuesta de satisfacción a más usuarios.
 
-# 3. Instalar dependencias
-pip install -r requirements.txt
-```
+## Integrantes
 
-## Base de datos (PostgreSQL)
+- Jaime Cruz Rodríguez
+- Esteban Aguirre Aguilar
+- Juan Fernando Ramírez Ramos
+- Omar Gabriel Flores Castro
+- Ana Sofía Guzmán Aguirre
 
-1. Crear la base de datos vacía:
+Docente asesor: Raúl Iván Herrera González.
+Interesado: CVDR Unidad Durango, IPN.
 
-   ```powershell
-   psql -h localhost -U postgres -c "CREATE DATABASE correspondencia_cvdr;"
-   ```
+## Uso de IA
 
-2. Cargar la estructura de tablas y los datos iniciales (esquemas `correspondencia` y `personalizacion`):
+Usamos Gemini y Claude como apoyo en ortografía y estructura.
 
-   ```powershell
-   psql -h localhost -U postgres -d correspondencia_cvdr -f database/estructura.sql
-   ```
+## Licencia
 
-3. Crear la contraseña del usuario administrador de demostración (ID 1, correo `admin@demo.local`).
-   El programa pide la contraseña (mínimo 12 caracteres) sin mostrarla:
-
-   ```powershell
-   python database\configurar_credencial_local.py
-   ```
-
-   Para entrar a la aplicación se usa `admin@demo.local` y la contraseña que se acaba de crear.
-
-> El sistema **no elimina información**: las bajas de áreas y usuarios son lógicas (`activo = FALSE`).
-
-## Configuración (`.env`)
-
-Crear un archivo `.env` junto a `main.py` (no se sube al repositorio):
-
-```dotenv
-# PostgreSQL
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5432
-POSTGRES_DB=correspondencia_cvdr
-POSTGRES_USER=postgres
-POSTGRES_PASSWORD=su_contraseña
-POSTGRES_SSLMODE=disable        # usar "require" si el servidor tiene SSL
-
-# SFTP (servidor de archivos)
-SFTP_HOST=direccion-del-servidor
-SFTP_PORT=22
-SFTP_USER=usuario_sftp
-SFTP_PASSWORD=contraseña_sftp
-SFTP_REMOTE_DIR=/ruta/absoluta/oficios
-SFTP_REMOTE_DIR_APROBADO=/ruta/documentos_aprobado
-SFTP_REMOTE_DIR_ENVIADO=/ruta/documentos_enviado
-SFTP_REMOTE_DIR_ACUSE=/ruta/documentos_acuse
-SFTP_HOST_KEY_FINGERPRINT=SHA256:huella_del_servidor
-
-# Gmail (opcional)
-GMAIL_ACCOUNT_EMAIL=cuenta@ejemplo.com
-GMAIL_OAUTH_CLIENT_FILE=gmail_oauth_client.json
-```
-
-- **Huella del servidor SFTP:** identifica al servidor para que la aplicación rechace conexiones a un
-  equipo falso. Se obtiene en el servidor (Linux) con
-  `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`. Más detalle en `SFTP_SETUP.md`.
-- **Gmail:** requiere un cliente OAuth de escritorio de Google Cloud guardado como
-  `gmail_oauth_client.json`; la primera vez se abre el navegador para autorizar. Ver `GMAIL_SETUP.md`.
-
-## Ejecutar la aplicación
-
-```powershell
-venv\Scripts\activate
-python main.py
-```
-
-## Pruebas automatizadas
-
-```powershell
-python -m unittest discover -s tests
-```
-
-(14 módulos de prueba con `unittest`; no se conectan al servidor real.)
-
-## Estructura del proyecto (MVC)
-
-```
-main.py          Controlador principal (navegación y permisos por pantalla)
-model/           Entidades, reglas de negocio, acceso a PostgreSQL y Gmail
-views/           Interfaz gráfica (CustomTkinter)
-controller/      Word, PDF, SFTP, reportes y configuración
-database/        Scripts SQL y utilidad de credenciales
-tests/           Pruebas unitarias
-```
-
-## Documentación
-
-La documentación final del proyecto (diagramas UML, arquitectura, base de datos y manual de usuario)
-se entrega en el archivo PDF correspondiente.
+Sistema de uso exclusivo del CVDR Unidad Durango. Todos los derechos reservados; consultar el archivo LICENSE.
