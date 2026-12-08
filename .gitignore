@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+database/
+build/
+dist/
+__pycache__/
+*.py[cod]
+*.exe
+gmail_oauth_client.json
+gmail_token.json
