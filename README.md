@@ -24,9 +24,7 @@ los estados del oficio desde una misma interfaz.
 - Google Cloud y credenciales OAuth de escritorio si se habilita Gmail.
 
 La aplicación depende de la disponibilidad de los datos, estructuras y permisos
-que necesita cada módulo en el servidor PostgreSQL. Confirma con la persona
-responsable de la base qué funciones están listas para usarse; este proyecto no
-configura ni completa automáticamente el entorno de la base.
+que necesita cada módulo en el servidor PostgreSQL.
 
 ## Instalación y configuración
 
@@ -38,8 +36,8 @@ py -3.12 -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Crea un archivo `.env` junto a `main.py` con los datos proporcionados por el
-administrador. No uses valores reales en el repositorio:
+Crear un archivo `.env` junto a `main.py` con los datos proporcionados por el
+administrador:
 
 ```dotenv
 POSTGRES_HOST=nombre-o-direccion-del-servidor
@@ -60,13 +58,13 @@ SFTP_REMOTE_DIR_ACUSE=/ruta/documentos_acuse
 SFTP_REMOTE_DIR_ENVIADO=/ruta/documentos_enviado
 ```
 
-Verifica la huella del servidor SFTP por un canal confiable antes de usarla.
+Verificar la huella del servidor SFTP por un canal confiable antes de usarla.
 Consulta [SFTP_SETUP.md](SFTP_SETUP.md) para los detalles de conexión y
 almacenamiento.
 
 Para habilitar Gmail, configura un cliente OAuth de escritorio y las variables
 indicadas en [GMAIL_SETUP.md](GMAIL_SETUP.md). El archivo de credenciales OAuth
-y el token son privados: no los subas al repositorio.
+y el token son privados:
 
 ## Ejecución
 
